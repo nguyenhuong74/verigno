@@ -108,7 +108,7 @@ gnokey maketx call \
 # needs a TTY for the password prompt).
 ```
 
-Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
+Live at `https://onyx.testnets.gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j/verigno`.
 
 ## Status
 
@@ -123,10 +123,21 @@ Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
   time.Time argument, so SubmitEvidence takes Unix seconds (see
   TOOLCHAIN_NOTE.md in `~/workspace/gno-hackathon/`). Relayer built
   (`relayer/relayer.mjs` + `gnosign.py` pty fallback).
-- **BLOCKED on funding for Onyx**: the dev key is unfunded and the
-  Onyx faucet needs an hCaptcha token or GitHub OAuth, so it must be
-  claimed in a browser. No deploy or on-chain call on Onyx is possible
-  until the key holds testnet GNOT.
+- **LIVE on Onyx testnet (Dec 6, 13:24 +07):** funded with 100 GNOT from
+  the faucet, realm deployed at
+  `https://onyx.testnets.gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j/verigno`
+  (deploy tx `3HB+hNBH04mbqAZCyw49eSP2VQ0FI00MiR4TNhhv+CE=`, height
+  1660113, gas used 10,924,385 — needs `-gas-wanted 12000000`). End-to-end
+  on Onyx: market 0000001 "Rhine level at Kaub on Dec 9 at or above 85 cm",
+  live Pegelonline reading 90 cm submitted, resolved **YES**
+  (SetRelayer `M6Ndcvhbx6gtM3IuJBtCy/qPTknm/6P3TTReYxY0jFw=`, create
+  `MK7qj56F6lscP6MUhjATKth/qMNuoWKMdyPAjygoH78=`, submit
+  `XJhs/aM8qdB+Zsp4h7IeCLzpX4W94vqGOobC241BHOw=`, resolve
+  `UcyH/xfxdn1E+P2qC6Mv/kWrNuXRLhIZ6p+q3NfOUMA=`). Balance after:
+  96,836,400 ugnot. Note: the first SetRelayer call right after deploy
+  failed with a node panic (`unexpected node with location ...:0:0`);
+  retrying a few minutes later worked — treat a first-call panic after
+  deploy as transient and retry.
 - Checkpoint Dec 10: if realm + relayer are not live on Onyx, pivot to the
   Tavern Board bounty-escrow realm (pure realm, no relayer).
 
