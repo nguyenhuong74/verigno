@@ -52,7 +52,7 @@ func Render(path string) string {
 func renderMarketSummary(m *Market) string {
 	out := "## " + escapeText(m.Question) + "\n\n"
 	out += ufmt.Sprintf("**ID:** `%s` · **Threshold:** %d %s · **Status:** %s\n\n",
-		m.ID, m.Threshold, escapeText(m.Unit), m.Status)
+		m.ID, m.Threshold, escapeText(m.Unit), string(m.Status))
 	if m.EvidenceCount > 0 {
 		gap := m.LatestValue - m.Threshold
 		gapStr := strconv.Itoa(int(gap))
@@ -68,7 +68,7 @@ func renderMarketSummary(m *Market) string {
 	}
 	if m.Status != VerdictOpen {
 		out += ufmt.Sprintf("**Verdict: %s** (resolved %s)\n\n",
-			m.Verdict, m.ResolvedAt.Format("02 Jan 2006 15:04 UTC"))
+			string(m.Verdict), m.ResolvedAt.Format("02 Jan 2006 15:04 UTC"))
 	}
 	return out
 }

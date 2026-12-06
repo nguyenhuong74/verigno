@@ -62,18 +62,28 @@ Requires the gno toolchain (`gno`, `gnokey`, `gnodev` — install with the
 official installer, see https://docs.gno.land/builders/install).
 
 ```sh
-# test (mocked GnoVM, no chain needed)
-gno test . -v
-
-# local dev node with hot reload (UI at http://localhost:8888)
-gnodev .
+# verify logic with filetests (mocked GnoVM, no chain needed).
+# _test.gno cannot run on the precompiled gno v1.8.1 binary (proven: the
+# official avl tests fail identically), so the realm is verified with
+# filetests instead. Run from inside the gno source tree so gno.land/p
+# deps resolve locally:
+#   cp -r . $GNOROOT/examples/gno.land/r/verigno-test/
+#   GNOROOT=$HOME/gno-src gno test .
 ```
 
 ## Deploy (Onyx testnet)
 
+On this VM the gno CLI cannot reach the Onyx RPC directly (direct TLS is
+intercepted; the Go client ignores the egress proxy). Run the local relay
+first — `NODE_USE_ENV_PROXY=1 node ~/workspace/gno-hackathon/relay-rpc.mjs`
+(listens on `http://127.0.0.1:26657`) — and use `-remote http://127.0.0.1:26657`
+in every `gnokey` command below. The Onyx faucet needs an hCaptcha token or
+GitHub OAuth, so it must be claimed in a browser; it cannot be claimed from
+the shell.
+
 ```sh
 gnokey add verigno-dev            # throwaway dev key (testnet only)
-# fund it at https://faucet.gno.land
+# fund it at https://faucet.gno.land (100 GNOT covers the whole build)
 gno.land/r/<your-g1-address>/verigno   # set this as the module path first
 
 gnokey maketx addpkg \
@@ -97,6 +107,12 @@ Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
 - Day 1 (Dec 5, night): toolchain installed (gno v1.8.1), realm scaffolded with
   tests, repo created. `gno test` / Onyx deploy pending — see
   `~/workspace/gno-hackathon/PLAN.md`.
+- Day 1 (Dec 6): realm logic verified by filetest (`ok .` — creation,
+  validation, no-evidence UNCLEAR, idempotency, Render). Relayer built
+  (`relayer/relayer.mjs`, live Rhine reading verified: 92 cm). **BLOCKED on
+  funding**: the dev key is unfunded and the Onyx faucet needs an hCaptcha
+  token or GitHub OAuth, so it must be claimed in a browser. No deploy or
+  on-chain call is possible until the key holds testnet GNOT.
 - Checkpoint Dec 10: if realm + relayer are not live on Onyx, pivot to the
   Tavern Board bounty-escrow realm (pure realm, no relayer).
 
