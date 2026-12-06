@@ -1,0 +1,105 @@
+# VeriGno — on-chain evidence registry for prediction markets
+
+VeriGno is built for the [Gnome Tavern Hackathon](https://dorahacks.io/hackathon/gnome-tavern)
+(Gno.land, on DoraHacks, deadline **2026-12-18 08:00 +07**).
+
+**One-line pitch:** paste a market question; VeriGno records the primary-source
+reading on-chain and resolves the market — with every number checkable, not trusted.
+
+## How it works
+
+1. Anyone calls `CreateMarket` with a question, a numeric threshold and a unit.
+   The question must be phrased so that **observed value >= threshold means YES**
+   (e.g. "Rhine level at Kaub on Dec 9 is at or above 85 cm").
+2. An off-chain relayer (a small Node.js service reusing
+   [VeriTau](https://github.com/nguyenhuong74/veritau)'s primary-source fetchers)
+   fetches the live value from the official record and calls `SubmitEvidence`
+   with the value, the source URL and the observation time.
+3. Anyone calls `Resolve`. The realm settles deterministically:
+   - no evidence → **UNCLEAR**
+   - latest reading dated in the future, or older than 7 days at resolve time → **UNCLEAR** (stale)
+   - otherwise value >= threshold → **YES**, value < threshold → **NO**
+4. `Render()` serves the whole market board as Markdown on gnoweb — no separate
+   frontend is strictly needed. A Node.js web UI reading state via `vm/qeval_json`
+   is planned (see PLAN.md in `~/workspace/gno-hackathon/`).
+
+## Trust model — read this first
+
+Gno has **no native oracle and realms cannot fetch HTTP** (deterministic VM).
+External data only enters the chain when an off-chain process pushes it in a
+transaction from an authorized key. That is exactly how the live Onyx oracles
+work (`waag/oracle/v1`, `tapster/v0`), and it is how VeriGno works — but it is
+**not a trustless oracle**. For this hackathon a single authorized relayer key
+submits readings. Mitigations, all on-chain and auditable:
+
+- every reading stores its **source URL**, so anyone can re-check the value
+  against the original record;
+- the resolution rule is pure and deterministic — given the stored reading,
+  anyone can recompute the verdict;
+- the roadmap is median-of-several-sources (like `waag/oracle`), with the
+  relayer key held by a small multisig instead of one key.
+
+## Realm API
+
+| Function | Who | What |
+|---|---|---|
+| `CreateMarket(question, threshold, unit)` | anyone | creates an OPEN market, returns its ID |
+| `SubmitEvidence(marketID, sourceURL, value, observedAt)` | relayer only | records one primary-source reading |
+| `Resolve(marketID)` | anyone | settles the market, idempotent |
+| `SetRelayer(address)` | admin only | sets/rotates the authorized relayer |
+| `GetMarket(id)` / `ListMarkets()` / `MarketEvidence(id)` | anyone (read) | state queries |
+| `Admin()` / `Relayer()` / `MarketCount()` / `EvidenceCount()` | anyone (read) | state queries |
+| `Render([marketID])` | anyone (read) | Markdown board / market detail page |
+
+Storage: AVL trees (`gno.land/p/nt/avl/v0`) keyed by sequential IDs
+(`gno.land/p/nt/seqid/v0`). Admin checks follow the official
+`security_patterns` example (`cur.IsCurrent()` + `cur.Previous()`); auth
+failures `panic`, which reverts the transaction.
+
+## Develop
+
+Requires the gno toolchain (`gno`, `gnokey`, `gnodev` — install with the
+official installer, see https://docs.gno.land/builders/install).
+
+```sh
+# test (mocked GnoVM, no chain needed)
+gno test . -v
+
+# local dev node with hot reload (UI at http://localhost:8888)
+gnodev .
+```
+
+## Deploy (Onyx testnet)
+
+```sh
+gnokey add verigno-dev            # throwaway dev key (testnet only)
+# fund it at https://faucet.gno.land
+gno.land/r/<your-g1-address>/verigno   # set this as the module path first
+
+gnokey maketx addpkg \
+  -pkgpath "gno.land/r/<g1-address>/verigno" -pkgdir . \
+  -gas-fee 5000ugnot -gas-wanted 5000000 \
+  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 verigno-dev
+
+# the admin (hardcoded in verigno.gno) must be the deployer's address;
+# the admin then authorizes the relayer key:
+gnokey maketx call \
+  -pkgpath "gno.land/r/<g1-address>/verigno" \
+  -func "SetRelayer" -args <relayer-g1-address> \
+  -gas-fee 2000ugnot -gas-wanted 2000000 \
+  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 verigno-dev
+```
+
+Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
+
+## Status
+
+- Day 1 (Dec 5, night): toolchain installed (gno v1.8.1), realm scaffolded with
+  tests, repo created. `gno test` / Onyx deploy pending — see
+  `~/workspace/gno-hackathon/PLAN.md`.
+- Checkpoint Dec 10: if realm + relayer are not live on Onyx, pivot to the
+  Tavern Board bounty-escrow realm (pure realm, no relayer).
+
+## License
+
+MIT — see LICENSE.
