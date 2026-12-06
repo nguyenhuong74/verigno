@@ -104,14 +104,18 @@ func CreateMarket(cur realm, question string, threshold int64, unit string) (str
 }
 
 // SubmitEvidence records a primary-source reading for a market.
-// Only the authorized relayer may call it. The observed time must not be
-// in the future (relative to the block time) and the market must still
-// be OPEN. Returns the evidence ID.
-func SubmitEvidence(cur realm, marketID string, sourceURL string, value int64, observedAt time.Time) (string, error) {
+// Only the authorized relayer may call it. The observed time is passed
+// as Unix seconds, NOT time.Time: gnokey's CLI cannot pass a time.Time
+// argument (it fails with "unexpected type in contract arg: time.Time"),
+// so the realm converts the epoch seconds with time.Unix. The observed
+// time must not be in the future (relative to the block time) and the
+// market must still be OPEN. Returns the evidence ID.
+func SubmitEvidence(cur realm, marketID string, sourceURL string, value int64, observedAtUnix int64) (string, error) {
 	assertRelayer(cur)
 	if sourceURL == "" {
 		return "", errors.New("empty source URL")
 	}
+	observedAt := time.Unix(observedAtUnix, 0)
 	if observedAt.After(time.Now()) {
 		return "", errors.New("observed time is in the future")
 	}

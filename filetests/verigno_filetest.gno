@@ -52,7 +52,7 @@ func main(cur realm) {
 
 	// 3. SubmitEvidence as a non-relayer must panic and leave no evidence.
 	rec = revive(func() {
-		verigno.SubmitEvidence(cross(cur), id, "https://example.com", 98, time.Now())
+		verigno.SubmitEvidence(cross(cur), id, "https://example.com", 98, time.Now().Unix())
 	})
 	println("non-relayer SubmitEvidence panicked:", rec != nil)
 	println("evidence count after revert:", verigno.EvidenceCount())

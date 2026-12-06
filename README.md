@@ -44,7 +44,7 @@ submits readings. Mitigations, all on-chain and auditable:
 | Function | Who | What |
 |---|---|---|
 | `CreateMarket(question, threshold, unit)` | anyone | creates an OPEN market, returns its ID |
-| `SubmitEvidence(marketID, sourceURL, value, observedAt)` | relayer only | records one primary-source reading |
+| `SubmitEvidence(marketID, sourceURL, value, observedAtUnix)` | relayer only | records one primary-source reading; observedAt is Unix seconds (gnokey cannot pass time.Time) |
 | `Resolve(marketID)` | anyone | settles the market, idempotent |
 | `SetRelayer(address)` | admin only | sets/rotates the authorized relayer |
 | `GetMarket(id)` / `ListMarkets()` / `MarketEvidence(id)` | anyone (read) | state queries |
@@ -96,8 +96,16 @@ gnokey maketx addpkg \
 gnokey maketx call \
   -pkgpath "gno.land/r/<g1-address>/verigno" \
   -func "SetRelayer" -args <relayer-g1-address> \
-  -gas-fee 2000ugnot -gas-wanted 2000000 \
+  -gas-fee 20000ugnot -gas-wanted 10000000 \
   -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 verigno-dev
+
+# Gas notes (measured on gnodev): the block gas price is 1 ugnot/1000 gas,
+# so gas-fee must be >= gas-wanted/1000. CreateMarket used ~5.1M gas,
+# SetRelayer ~2.5M, SubmitEvidence ~1.7M — use 10,000,000 / 20,000ugnot
+# for calls. The addpkg numbers above are a starting point; simulate
+# first (`-simulate only`) and raise them if the deploy runs out of gas.
+# Feed the passphrase with `-insecure-password-stdin` (gnokey otherwise
+# needs a TTY for the password prompt).
 ```
 
 Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
@@ -108,11 +116,17 @@ Live at `https://latest.testnets.gno.land/r/<g1-address>/verigno`.
   tests, repo created. `gno test` / Onyx deploy pending — see
   `~/workspace/gno-hackathon/PLAN.md`.
 - Day 1 (Dec 6): realm logic verified by filetest (`ok .` — creation,
-  validation, no-evidence UNCLEAR, idempotency, Render). Relayer built
-  (`relayer/relayer.mjs`, live Rhine reading verified: 92 cm). **BLOCKED on
-  funding**: the dev key is unfunded and the Onyx faucet needs an hCaptcha
-  token or GitHub OAuth, so it must be claimed in a browser. No deploy or
-  on-chain call is possible until the key holds testnet GNOT.
+  validation, no-evidence UNCLEAR, idempotency, Render) AND end-to-end
+  on a local gnodev chain: live Rhine reading (90 cm) submitted
+  on-chain and resolved — market YES at threshold 85, NO at 100,
+  UNCLEAR for a stale 8-day-old reading. `gnokey` cannot pass a
+  time.Time argument, so SubmitEvidence takes Unix seconds (see
+  TOOLCHAIN_NOTE.md in `~/workspace/gno-hackathon/`). Relayer built
+  (`relayer/relayer.mjs` + `gnosign.py` pty fallback).
+- **BLOCKED on funding for Onyx**: the dev key is unfunded and the
+  Onyx faucet needs an hCaptcha token or GitHub OAuth, so it must be
+  claimed in a browser. No deploy or on-chain call on Onyx is possible
+  until the key holds testnet GNOT.
 - Checkpoint Dec 10: if realm + relayer are not live on Onyx, pivot to the
   Tavern Board bounty-escrow realm (pure realm, no relayer).
 

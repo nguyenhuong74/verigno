@@ -36,7 +36,7 @@ func setupRelayer(cur realm, t *testing.T) address {
 func submitEvidenceAs(cur realm, t *testing.T, caller address, marketID, source string, value int64) string {
 	t.Helper()
 	testing.SetRealm(testing.NewUserRealm(caller))
-	id, err := SubmitEvidence(cross(cur), marketID, source, value, time.Now())
+	id, err := SubmitEvidence(cross(cur), marketID, source, value, time.Now().Unix())
 	if err != nil {
 		t.Fatalf("SubmitEvidence failed: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestSubmitEvidenceRelayerOnly(cur realm, t *testing.T) {
 	// Anyone who is not the relayer must panic (state reverts).
 	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("mallory")))
 	if rec := revive(func() {
-		SubmitEvidence(cross(cur), id, "https://www.pegelonline.wsv.de/gast/stammdaten?pegelnr=239002", 98, time.Now())
+		SubmitEvidence(cross(cur), id, "https://www.pegelonline.wsv.de/gast/stammdaten?pegelnr=239002", 98, time.Now().Unix())
 	}); rec == nil {
 		t.Fatal("expected non-relayer SubmitEvidence to panic")
 	}
@@ -136,13 +136,13 @@ func TestSubmitEvidenceValidation(cur realm, t *testing.T) {
 	relayerAddr := setupRelayer(cur, t)
 
 	testing.SetRealm(testing.NewUserRealm(relayerAddr))
-	if _, err := SubmitEvidence(cross(cur), "no-such-market", "https://example.com", 98, time.Now()); err == nil {
+	if _, err := SubmitEvidence(cross(cur), "no-such-market", "https://example.com", 98, time.Now().Unix()); err == nil {
 		t.Fatal("expected error for unknown market")
 	}
-	if _, err := SubmitEvidence(cross(cur), id, "", 98, time.Now()); err == nil {
+	if _, err := SubmitEvidence(cross(cur), id, "", 98, time.Now().Unix()); err == nil {
 		t.Fatal("expected error for empty source URL")
 	}
-	if _, err := SubmitEvidence(cross(cur), id, "https://example.com", 98, time.Now().Add(time.Hour)); err == nil {
+	if _, err := SubmitEvidence(cross(cur), id, "https://example.com", 98, time.Now().Add(time.Hour).Unix()); err == nil {
 		t.Fatal("expected error for future observed time")
 	}
 }
@@ -224,7 +224,7 @@ func TestResolveIdempotent(cur realm, t *testing.T) {
 	}
 	// No more evidence may be submitted once resolved.
 	testing.SetRealm(testing.NewUserRealm(relayerAddr))
-	if _, err := SubmitEvidence(cross(cur), id, "https://www.pegelonline.wsv.de/", 99, time.Now()); err == nil {
+	if _, err := SubmitEvidence(cross(cur), id, "https://www.pegelonline.wsv.de/", 99, time.Now().Unix()); err == nil {
 		t.Fatal("expected error submitting evidence to a resolved market")
 	}
 }
