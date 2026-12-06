@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriGno — On-chain evidence registry for prediction markets (Gno.land)</title>
+<style>
+  :root {
+    --navy: #0b1622; --navy2: #0f2033; --card: #12283d; --line: #1e3a52;
+    --teal: #14b8a6; --teal-dim: #0f766e; --amber: #f59e0b; --ink: #e8f0f2;
+    --muted: #8fa9bd; --yes: #34d399; --no: #f87171; --unclear: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--navy);
+    color: var(--ink); max-width: 820px; margin: 0 auto; padding: 2rem 1rem 3rem; line-height: 1.55; }
+  a { color: var(--teal); }
+  h1 { font-size: 1.9rem; margin: 0; letter-spacing: .01em; }
+  h1 .check { color: var(--teal); }
+  .sub { color: var(--muted); margin: .3rem 0 0; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+    padding: .15rem .7rem; font-size: .85rem; margin: .4rem .3rem 0 0; color: var(--muted); }
+  .pill.live { border-color: var(--teal); color: var(--teal); }
+  .pill b { color: var(--ink); }
+  #status { margin: 1.2rem 0; padding: .7rem .9rem; border-radius: 8px; font-size: .95rem;
+    background: var(--navy2); border: 1px solid var(--line); }
+  #status.live { border-color: var(--teal-dim); }
+  #status.live::before { content: "● "; color: var(--yes); }
+  #status.snap { border-color: var(--amber); }
+  #status.snap::before { content: "◐ "; color: var(--amber); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1.1rem 1.2rem; margin: 1rem 0; }
+  .card h2 { margin: 0 0 .2rem; font-size: 1.15rem; }
+  .meta { color: var(--muted); font-size: .88rem; margin: .2rem 0 .6rem; }
+  .verdict { font-size: 1.5rem; font-weight: 800; }
+  .verdict.yes { color: var(--yes); } .verdict.no { color: var(--no); }
+  .verdict.unclear { color: var(--unclear); } .verdict.open { color: var(--muted); }
+  .math { background: var(--navy); border: 1px solid var(--line); border-radius: 8px;
+    padding: .7rem .9rem; font-family: ui-monospace, monospace; font-size: .95rem;
+    margin: .7rem 0; white-space: pre-wrap; }
+  .ev { border-top: 1px solid var(--line); padding: .6rem 0 0; margin-top: .6rem; font-size: .95rem; }
+  .ev small { color: var(--muted); }
+  .how { counter-reset: step; }
+  .how li { margin: .5rem 0; }
+  .trust { border-color: var(--amber); }
+  .trust h2 { color: var(--amber); }
+  footer { color: var(--muted); font-size: .88rem; margin-top: 2rem;
+    border-top: 1px solid var(--line); padding-top: 1rem; }
+  button { font: inherit; background: var(--teal-dim); color: #fff; border: 0;
+    border-radius: 8px; padding: .45rem 1rem; cursor: pointer; }
+  button:hover { background: var(--teal); }
+  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  code { background: var(--navy); padding: .1rem .35rem; border-radius: 4px; font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>VeriGno <span class="check">✓</span></h1>
+<p class="sub">On-chain evidence registry for prediction markets — every number checkable,
+not trusted. Built on <b>Gno.land</b> for the Gnome Tavern Hackathon.</p>
+<p>
+  <span class="pill live">Onyx testnet · <b>chain onyx-1</b></span>
+  <span class="pill">Realm <b>verigno</b></span>
+  <span class="pill">Admin/relayer <b>g1w5…2d8j</b></span>
+</p>
+<div id="status">Loading live state from Onyx…</div>
+<div class="row"><button id="refresh">Refresh from Onyx</button>
+<span class="meta" id="fetchedAt"></span></div>
+<div id="board"></div>
+
+<div class="card how">
+  <h2>How it works</h2>
+  <ol>
+    <li>Anyone calls <code>CreateMarket</code> with a question, a numeric threshold and a unit.
+      The question is phrased so that <b>observed value ≥ threshold means YES</b>.</li>
+    <li>An off-chain <b>relayer</b> fetches the live value from the official record and calls
+      <code>SubmitEvidence</code> with the value, the source URL and the observation time.</li>
+    <li>Anyone calls <code>Resolve</code>. The realm settles deterministically:
+      no evidence → <b>UNCLEAR</b>; reading dated in the future or older than 7 days → <b>UNCLEAR</b>
+      (stale); otherwise value ≥ threshold → <b>YES</b>, value &lt; threshold → <b>NO</b>.</li>
+  </ol>
+</div>
+
+<div class="card trust">
+  <h2>Honest limitation — read this first</h2>
+  <p>Gno has <b>no native oracle and realms cannot fetch HTTP</b>. External data only enters
+  the chain when an off-chain process pushes it in a transaction from an authorized key — the
+  same pattern the live Onyx oracles use (<code>waag/oracle/v1</code>, <code>tapster/v0</code>).
+  VeriGno is therefore <b>not a trustless oracle</b>: for this hackathon a single authorized
+  relayer key submits readings. What keeps it auditable: every reading stores its
+  <b>source URL on-chain</b>, so anyone can re-check the value against the original record,
+  and the resolution rule is pure and deterministic — given the stored reading, anyone can
+  recompute the verdict. Roadmap: median of several sources, relayer key held by a small
+  multisig instead of one key.</p>
+</div>
+
+<footer>
+  <p><b>Read-only UI.</b> This page only reads on-chain state. Creating markets, submitting
+  evidence and resolving are done with <code>gnokey</code> from the command line in this
+  version — no wallet is connected here, and no keys ever touch this page.</p>
+  <p>Live board on gnoweb:
+    <a href="https://onyx.testnets.gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j/verigno">onyx.testnets.gno.land/r/g1w5…/verigno</a><br>
+  Source: <a href="https://github.com/nguyenhuong74/verigno">github.com/nguyenhuong74/verigno</a>
+  · Gnome Tavern Hackathon, DoraHacks — submission deadline 2026-12-18 08:00 (+07).</p>
+</footer>
+
+<script>
+const RPC = "https://rpc.onyx.testnets.gno.land:443";
+const PKG = "gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j/verigno";
+const REALM_URL = "https://onyx.testnets.gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j/verigno";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const shortAddr = (a) => a && a.length > 12 ? a.slice(0, 4) + "…" + a.slice(-4) : a;
+
+// Last-known state, verified on Onyx 2026-12-06 13:27 (+07). Shown only if the
+// live fetch fails; labelled as a snapshot with its timestamp.
+const SNAPSHOT = {
+  asOf: "2026-12-06 13:27 (+07)",
+  markets: [{
+    id: "0000001",
+    question: "Rhine level at Kaub on Dec 9 at or above 85 cm",
+    threshold: 85, unit: "cm", status: "YES", verdict: "YES",
+    latestValue: 90,
+    latestSource: "https://www.pegelonline.wsv.de/gast/pegeldetails?pegelnr=239002",
+    evidenceCount: 1,
+    evidence: [{ id: "0000001", source: "https://www.pegelonline.wsv.de/gast/pegeldetails?pegelnr=239002",
+      value: 90, relayer: "g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j" }]
+  }]
+};
+
+async function qeval(expr) {
+  // vm/qeval via the public Onyx RPC. The RPC takes the path WITHOUT a leading
+  // slash and the data as base64 of "<pkgpath>.<expr>"; the answer's
+  // ResponseBase.Data is base64 of the printed value. CORS is open (*).
+  const url = RPC + "/abci_query?path=" + encodeURIComponent(JSON.stringify("vm/qeval"))
+    + "&data=" + encodeURIComponent(JSON.stringify(btoa(expr)));
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("RPC HTTP " + res.status);
+  const j = await res.json();
+  const base = j.result.response.ResponseBase;
+  if (base.Error) throw new Error("RPC error: " + JSON.stringify(base.Error));
+  return atob(base.Data);
+}
+
+function parseMarket(text) {
+  // Printed form: (&(struct{("0000001" string),("question" string),(85 int64),
+  // ("cm" string),("g1..." .uverse.address),...,(ref(...) time.Time),
+  // ("YES" .../Verdict),("YES" .../Verdict),...,(90 int64),("https://..." string),
+  // ...,(1 int)} .../verigno.Market) *.../verigno.Market)
+  const quoted = [...text.matchAll(/"((?:[^"\\]|\\.)*)" string/g)].map(m => m[1]);
+  const ints = [...text.matchAll(/\((\d+) int64\)/g)].map(m => Number(m[1]));
+  const verdicts = [...text.matchAll(/\("(YES|NO|UNCLEAR|OPEN)"[^)]*Verdict\)/g)].map(m => m[1]);
+  const evCount = (text.match(/\((\d+) int\)/) || [])[1];
+  if (quoted.length < 2 || ints.length < 2) throw new Error("cannot parse market: " + text.slice(0, 200));
+  return {
+    id: quoted[0], question: quoted[1], threshold: ints[0], unit: quoted[2] || "",
+    status: verdicts[0] || "OPEN", verdict: verdicts[1] || verdicts[0] || "OPEN",
+    latestValue: ints[1], latestSource: quoted.find(q => q.startsWith("http")) || "",
+    evidenceCount: evCount ? Number(evCount) : 0, evidence: []
+  };
+}
+
+function parseEvidence(text) {
+  // struct{("0000001" string),("0000001" string),("https://..." string),(90 int64),...}
+  const out = [];
+  const re = /\("(\d+)" string\),\("(\d+)" string\),\("(https?:[^"]+)" string\),\((\d+) int64\)/g;
+  let m;
+  while ((m = re.exec(text))) out.push({ id: m[1], marketId: m[2], source: m[3], value: Number(m[4]) });
+  return out;
+}
+
+function verdictClass(v) { return v === "YES" ? "yes" : v === "NO" ? "no" : v === "UNCLEAR" ? "unclear" : "open"; }
+
+function renderMarkets(markets) {
+  if (!markets.length) { $("board").innerHTML = "<p>No markets yet on this realm.</p>"; return; }
+  $("board").innerHTML = markets.map(m => {
+    const hasEvidence = m.evidenceCount > 0 && m.latestValue != null;
+    const math = hasEvidence
+      ? `Latest reading: ${m.latestValue} ${esc(m.unit)}\nThreshold:     ${m.threshold} ${esc(m.unit)}\n${m.latestValue} >= ${m.threshold}  →  ${m.verdict}`
+      : `No evidence submitted yet.\nResolve → UNCLEAR`;
+    const evs = (m.evidence || []).map(e => `
+      <div class="ev"><b>${e.value} ${esc(m.unit)}</b> — <a href="${esc(e.source)}" target="_blank" rel="noopener">primary source ↗</a>
+      <br><small>Evidence ${esc(e.id)} · submitted on-chain by relayer ${esc(shortAddr(e.relayer))}</small></div>`).join("");
+    return `<div class="card">
+      <h2>${esc(m.question)}</h2>
+      <p class="meta">Market ${esc(m.id)} · threshold ${m.threshold} ${esc(m.unit)} · ${m.evidenceCount} evidence entr${m.evidenceCount === 1 ? "y" : "ies"} · status ${esc(m.status)}</p>
+      <p class="verdict ${verdictClass(m.verdict)}">Verdict: ${esc(m.verdict)}</p>
+      <div class="math">${math}</div>
+      ${evs}
+      <p class="meta"><a href="${REALM_URL}/${esc(m.id)}" target="_blank" rel="noopener">See this market on the live Onyx board ↗</a></p>
+    </div>`;
+  }).join("");
+}
+
+async function loadLive() {
+  const countText = await qeval(PKG + ".MarketCount()");
+  const count = Number((countText.match(/\((\d+) int\)/) || [])[1] || 0);
+  const markets = [];
+  for (let i = 1; i <= count; i++) {
+    const id = String(i).padStart(7, "0");
+    const m = parseMarket(await qeval(`${PKG}.GetMarket("${id}")`));
+    try { m.evidence = parseEvidence(await qeval(`${PKG}.MarketEvidence("${id}")`)); } catch (e) { m.evidence = []; }
+    markets.push(m);
+  }
+  return markets;
+}
+
+async function refresh() {
+  $("status").textContent = "Loading live state from Onyx…";
+  $("status").className = "";
+  try {
+    const markets = await loadLive();
+    renderMarkets(markets);
+    const now = new Date().toLocaleString("en-GB", { timeZone: "Asia/Ho_Chi_Minh" });
+    $("status").textContent = `LIVE from Onyx testnet — ${markets.length} market${markets.length === 1 ? "" : "s"} read from the chain (vm/qeval).`;
+    $("status").className = "live";
+    $("fetchedAt").textContent = "Fetched " + now + " (+07) · refreshes every 60 s";
+  } catch (e) {
+    renderMarkets(SNAPSHOT.markets);
+    $("status").textContent = `Could not reach the Onyx RPC from this browser (${e.message}) — showing the last verified snapshot from ${SNAPSHOT.asOf}. The live board on gnoweb is always authoritative.`;
+    $("status").className = "snap";
+    $("fetchedAt").textContent = "Snapshot as of " + SNAPSHOT.asOf;
+  }
+}
+
+$("refresh").onclick = refresh;
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>
