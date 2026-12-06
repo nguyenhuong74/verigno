@@ -20,8 +20,32 @@ reading on-chain and resolves the market — with every number checkable, not tr
    - latest reading dated in the future, or older than 7 days at resolve time → **UNCLEAR** (stale)
    - otherwise value >= threshold → **YES**, value < threshold → **NO**
 4. `Render()` serves the whole market board as Markdown on gnoweb — no separate
-   frontend is strictly needed. A Node.js web UI reading state via `vm/qeval_json`
-   is planned (see PLAN.md in `~/workspace/gno-hackathon/`).
+   frontend is strictly needed. A read-only Node.js web UI (`ui/`) reads live
+   state via `vm/qeval` with a labelled snapshot fallback.
+
+## Demo video
+
+`assets/verigno-demo.mp4` (~2:57, 1280×720, 30 fps, English narration) —
+script in `assets/verigno-demo-script.md`. Real UI footage of the board below;
+every market, reading and verdict is live on Onyx, nothing is mock.
+
+| ID | Question | Threshold | Live reading | Verdict |
+|----|----------|-----------|--------------|---------|
+| 0000001 | Rhine level at Kaub on Dec 9 at or above 85 cm | 85 cm | 90 cm (Pegelonline) | YES |
+| 0000002 | Node.js v26.14.0 released by 2026-11-30 | 1 released | 1 — v26.14.0 listed 2026-11-30 (nodejs.org/dist/index.json) | YES |
+| 0000003 | Rhine level at Kaub on Dec 9 at or above 100 cm | 100 cm | 89 cm (Pegelonline) | NO |
+| 0000004 | Rhine level at Kaub on Dec 9 at or above 70 cm | 70 cm | — no evidence submitted — | UNCLEAR |
+
+Transactions (Onyx, chain onyx-1): 0000002 create
+`U995sYCw+F+bQ04+yiv2wIJeCZo4y4rVmzfV3pPVkjw=`, submit
+`qPWSIAGJjCGyeg5IcmoYJD5SHeGBlXCFTrjQHZCrc6s=`, resolve
+`esiVjQlkmu8EJ+910aN5a13GoS1yXfqmPeiT54kmnDA=`; 0000003 create
+`9y05m5QxsqJZIXN1urw/lrle2fvLTsBaGDRA+1+cS3w=`, submit
+`xzPuEpjKknFpEsgbKaucsY78Wp0qPHGa8gaNWR9GZJI=`, resolve
+`oYWjSrDHIX6WlwbnWQnnCSDyPWuQ9koxYIBYdN7oOmg=`; 0000004 create
+`+7Z44Kcq4hJ5pH/AieNeklIauQwzOJwGLLdtchYeXvY=`, resolve
+`u4t5yVjJSdmOYTjgt7PIEuZgyoMRmFTKo58t5kfGbWc=` (verified on the live board
+2026-12-06 ~14:00 +07).
 
 ## Trust model — read this first
 
@@ -138,6 +162,13 @@ Live at `https://onyx.testnets.gno.land/r/g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d
   failed with a node panic (`unexpected node with location ...:0:0`);
   retrying a few minutes later worked — treat a first-call panic after
   deploy as transient and retry.
+- **Demo video (Dec 6, ~14:00 +07, PLAN Days 7–8 done early):** 3 more demo
+  markets seeded on Onyx via the relayer — 0000002 Node.js v26.14.0 → **YES**,
+  0000003 Rhine ≥ 100 cm (live 89 cm) → **NO**, 0000004 no evidence →
+  **UNCLEAR** — so the board now shows all three verdict paths. Demo video
+  `assets/verigno-demo.mp4` (~2:57, 1280×720) with script
+  `assets/verigno-demo-script.md`; UI snapshot updated to all 4 markets and
+  the math line now shows the real operator (`89 < 100 → NO`).
 - Checkpoint Dec 10: if realm + relayer are not live on Onyx, pivot to the
   Tavern Board bounty-escrow realm (pure realm, no relayer).
 

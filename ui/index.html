@@ -110,10 +110,10 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const shortAddr = (a) => a && a.length > 12 ? a.slice(0, 4) + "…" + a.slice(-4) : a;
 
-// Last-known state, verified on Onyx 2026-12-06 13:27 (+07). Shown only if the
+// Last-known state, verified on Onyx 2026-12-06 14:00 (+07). Shown only if the
 // live fetch fails; labelled as a snapshot with its timestamp.
 const SNAPSHOT = {
-  asOf: "2026-12-06 13:27 (+07)",
+  asOf: "2026-12-06 14:00 (+07)",
   markets: [{
     id: "0000001",
     question: "Rhine level at Kaub on Dec 9 at or above 85 cm",
@@ -123,6 +123,32 @@ const SNAPSHOT = {
     evidenceCount: 1,
     evidence: [{ id: "0000001", source: "https://www.pegelonline.wsv.de/gast/pegeldetails?pegelnr=239002",
       value: 90, relayer: "g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j" }]
+  }, {
+    id: "0000002",
+    question: "Node.js v26.14.0 released by 2026-11-30",
+    threshold: 1, unit: "released", status: "YES", verdict: "YES",
+    latestValue: 1,
+    latestSource: "https://nodejs.org/dist/index.json",
+    evidenceCount: 1,
+    evidence: [{ id: "0000002", source: "https://nodejs.org/dist/index.json",
+      value: 1, relayer: "g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j" }]
+  }, {
+    id: "0000003",
+    question: "Rhine level at Kaub on Dec 9 at or above 100 cm",
+    threshold: 100, unit: "cm", status: "NO", verdict: "NO",
+    latestValue: 89,
+    latestSource: "https://www.pegelonline.wsv.de/gast/pegeldetails?pegelnr=239002",
+    evidenceCount: 1,
+    evidence: [{ id: "0000003", source: "https://www.pegelonline.wsv.de/gast/pegeldetails?pegelnr=239002",
+      value: 89, relayer: "g1w5quqr3rgp7cl3rup0klpzwwsqx534ugfp2d8j" }]
+  }, {
+    id: "0000004",
+    question: "Rhine level at Kaub on Dec 9 at or above 70 cm",
+    threshold: 70, unit: "cm", status: "UNCLEAR", verdict: "UNCLEAR",
+    latestValue: null,
+    latestSource: "",
+    evidenceCount: 0,
+    evidence: []
   }]
 };
 
@@ -174,7 +200,7 @@ function renderMarkets(markets) {
   $("board").innerHTML = markets.map(m => {
     const hasEvidence = m.evidenceCount > 0 && m.latestValue != null;
     const math = hasEvidence
-      ? `Latest reading: ${m.latestValue} ${esc(m.unit)}\nThreshold:     ${m.threshold} ${esc(m.unit)}\n${m.latestValue} >= ${m.threshold}  →  ${m.verdict}`
+      ? `Latest reading: ${m.latestValue} ${esc(m.unit)}\nThreshold:     ${m.threshold} ${esc(m.unit)}\n${m.latestValue} ${m.latestValue >= m.threshold ? ">=" : "<"} ${m.threshold}  →  ${m.verdict}`
       : `No evidence submitted yet.\nResolve → UNCLEAR`;
     const evs = (m.evidence || []).map(e => `
       <div class="ev"><b>${e.value} ${esc(m.unit)}</b> — <a href="${esc(e.source)}" target="_blank" rel="noopener">primary source ↗</a>
